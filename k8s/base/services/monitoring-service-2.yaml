@@ -1,0 +1,14 @@
+# k8s/base/services/monitoring-service-2.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitoring-service-2
+  namespace: energy
+spec:
+  selector:
+    app: monitoring-service-2
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP

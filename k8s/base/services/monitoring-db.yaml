@@ -1,0 +1,14 @@
+# k8s/base/services/monitoring-db.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitoring-db
+  namespace: energy
+spec:
+  selector:
+    app: monitoring-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP

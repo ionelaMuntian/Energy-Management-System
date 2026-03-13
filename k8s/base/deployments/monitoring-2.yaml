@@ -1,0 +1,63 @@
+# k8s/base/deployments/monitoring-2.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitoring-service-2
+  namespace: energy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: monitoring-service-2
+  template:
+    metadata:
+      labels:
+        app: monitoring-service-2
+    spec:
+      containers:
+        - name: monitoring-service-2
+          image: europe-docker.pkg.dev/energy-monitor/energy-repo/monitoring-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_IP
+              value: monitoring-db
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: postgres
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: POSTGRES_PASSWORD
+            - name: DB_DBNAME
+              value: monitoring_database
+            - name: PORT
+              value: "8080"
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_PORT
+              value: "5672"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: app
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: app
+            - name: MONITOR_BUCKET_SECONDS
+              value: "10"
+            - name: MONITOR_INGEST_QUEUE
+              value: ingest.replica.2
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 50
+            periodSeconds: 20

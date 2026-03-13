@@ -1,0 +1,14 @@
+# k8s/base/services/data-simulator.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-simulator
+  namespace: energy
+spec:
+  selector:
+    app: data-simulator
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
+  type: ClusterIP

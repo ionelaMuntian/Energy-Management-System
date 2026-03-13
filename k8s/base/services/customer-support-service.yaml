@@ -1,0 +1,14 @@
+# k8s/base/services/customer-support-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: customer-support-service
+  namespace: energy
+spec:
+  selector:
+    app: customer-support-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP

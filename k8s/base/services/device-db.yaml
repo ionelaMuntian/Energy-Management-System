@@ -1,0 +1,14 @@
+# k8s/base/services/device-db.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: device-db
+  namespace: energy
+spec:
+  selector:
+    app: device-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP

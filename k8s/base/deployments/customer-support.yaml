@@ -1,0 +1,41 @@
+# k8s/base/deployments/customer-support.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-support-service
+  namespace: energy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: customer-support-service
+  template:
+    metadata:
+      labels:
+        app: customer-support-service
+    spec:
+      dnsPolicy: ClusterFirst
+      containers:
+        - name: customer-support-service
+          image: europe-docker.pkg.dev/energy-monitor/energy-repo/customer-support-service:latest
+          env:
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_PORT
+              value: "5672"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: app
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: app
+            - name: AI_ENABLED
+              value: "true"
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: OPENAI_API_KEY
+            - name: OPENAI_PROJECT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: OPENAI_PROJECT_ID

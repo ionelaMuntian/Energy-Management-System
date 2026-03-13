@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: energy
+data:
+
+  ############################################################
+  # GLOBAL
+  ############################################################
+  SPRING_PROFILES_ACTIVE: "prod"
+
+  ############################################################
+  # RABBITMQ
+  ############################################################
+  SPRING_RABBITMQ_HOST: "rabbitmq"
+  SPRING_RABBITMQ_PORT: "5672"
+  SPRING_RABBITMQ_USERNAME: "app"
+
+  ############################################################
+  # AUTHORIZATION SERVICE
+  ############################################################
+  AUTH_PORT: "8082"
+  ADMIN_USERNAME: "admin"
+
+  ############################################################
+  # USER SERVICE
+  ############################################################
+  USER_PORT: "8080"
+  USER_DB_HOST: "user-db"
+  USER_DB_PORT: "5432"
+  USER_DB_NAME: "user_database"
+  EXTERNAL_DEVICE_SERVICE_BASE_URL: "http://device-service:8080"
+  EXTERNAL_INTERNAL_TOKEN: "super-secret"
+
+  ############################################################
+  # DEVICE SERVICE
+  ############################################################
+  DEVICE_PORT: "8080"
+  DEVICE_DB_HOST: "device-db"
+  DEVICE_DB_PORT: "5432"
+  DEVICE_DB_NAME: "device_database"
+  EXTERNAL_USER_SERVICE_BASE_URL: "http://user-service:8080"
+
+  ############################################################
+  # MONITORING SERVICE
+  ############################################################
+  MONITORING_PORT: "8080"
+  MONITOR_DB_HOST: "monitoring-db"
+  MONITOR_DB_PORT: "5432"
+  MONITOR_DB_NAME: "monitoring_database"
+  MONITOR_BUCKET_SECONDS: "10"
+
+  ############################################################
+  # LOAD BALANCER SERVICE
+  ############################################################
+  LB_REPLICAS: "2"
+
+  ############################################################
+  # WEBSOCKET SERVICE
+  ############################################################
+  WEBSOCKET_PORT: "8086"
+  WS_DB_HOST: "websocket-db"
+  WS_DB_PORT: "5432"
+  WS_DB_NAME: "websocket_database"
+
+  ############################################################
+  # DATA SIMULATOR
+  ############################################################
+  SIMULATOR_PORT: "8090"
+  SIMULATOR_DEVICE_ID: "def4d7af-57f7-447f-a7f2-eb7700463f7b"
+  SIMULATOR_PERIOD_SECONDS: "10"
+  SIMULATOR_BASE_KW: "1.2"
+  SIMULATOR_JITTER_KW: "0.15"
+  SIMULATOR_EXCHANGE: "em.events"
+  SIMULATOR_ROUTING_KEY: "device.telemetry.reading"
+  SIMULATOR_FAST_MODE: "true"
+
+  ############################################################
+  # FRONTEND
+  ############################################################
+  FRONTEND_API_BASE_URL: "/api"
+  FRONTEND_WS_BASE_URL: "/ws"

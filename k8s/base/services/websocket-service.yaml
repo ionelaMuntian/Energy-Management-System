@@ -1,0 +1,14 @@
+# k8s/base/services/websocket-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: websocket-service
+  namespace: energy
+spec:
+  selector:
+    app: websocket
+  ports:
+    - name: http
+      port: 8086
+      targetPort: 8086
+  type: ClusterIP

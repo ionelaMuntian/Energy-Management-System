@@ -1,0 +1,14 @@
+# k8s/base/services/load-balancer-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: load-balancer-service
+  namespace: energy
+spec:
+  selector:
+    app: load-balancer-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP

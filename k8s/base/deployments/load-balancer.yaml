@@ -1,0 +1,30 @@
+# k8s/base/deployments/load-balancer.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-balancer-service
+  namespace: energy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: load-balancer-service
+  template:
+    metadata:
+      labels:
+        app: load-balancer-service
+    spec:
+      containers:
+        - name: load-balancer-service
+          image: europe-docker.pkg.dev/energy-monitor/energy-repo/load-balancer-service:latest
+          env:
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_PORT
+              value: "5672"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: app
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: app
+            - name: LB_REPLICAS
+              value: "2"

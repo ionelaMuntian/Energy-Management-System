@@ -1,0 +1,283 @@
+/* src/pages/auth.css — Dark mint glass form with multiple animated sparkle rings */
+
+:root{
+  /* darker background */
+  --bg-1:#0c1e16;       /* deeper forest */
+  --bg-2:#122a20;       /* dark mint green */
+  --vignette:rgba(0,0,0,.40);
+
+  /* glass card */
+  --glass:rgba(255,255,255,.07); /* a touch more transparent */
+  --glass-edge:rgba(255,255,255,.18);
+  --ink:#f6fbf7;
+  --muted:#bcd2c6;
+
+  /* palette */
+  --cream:#f2f6f3;
+  --mint:#cfe8da;
+  --cta:#3da36e;       /* single-color action */
+  --cta-press:#2c7c52;
+
+  /* ring glow color */
+  --ring:#79d09f;
+
+  --error:#d66464;
+
+  --radius-xl:26px;
+  --radius-md:12px;
+
+  --shadow-main:
+    0 28px 86px rgba(0,0,0,.48),
+    0 10px 26px rgba(0,0,0,.28);
+}
+
+*{box-sizing:border-box}
+html,body,#root{height:100%}
+
+.auth-page{
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:clamp(20px,4vw,52px);
+  background:
+    radial-gradient(1200px 720px at 50% -12%, var(--vignette), transparent 60%),
+    radial-gradient(1600px 1000px at 120% 120%, var(--vignette), transparent 64%),
+    linear-gradient(180deg,var(--bg-1),var(--bg-2));
+  color:var(--ink);
+  position:relative;
+  overflow:hidden;
+  font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+}
+
+/* ---- Card wrapper so rings can surround the card ---- */
+.card-wrap{
+  position:relative;
+  width:min(96vw, 760px); /* bigger form */
+}
+
+/* ---- Animated sparkle rings (surround the card) ---- */
+/* Bigger, responsive diameter driven by --ringBase */
+:root{
+  /* max ring size = 120vmin or 1200px, whichever is smaller */
+  --ringBase: min(120vmin, 1200px);
+}
+
+.halo{
+  position:absolute;
+  /* give the rings more room so they don't clip */
+  inset: calc(var(--ringBase) * -0.18);
+  z-index:0;
+  pointer-events:none;
+  filter: drop-shadow(0 8px 22px rgba(0,0,0,.28));
+}
+
+/* base ring — just a subtle border; the sparkle is the ::before dot */
+.ring{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,.14);
+  background:transparent;
+  will-change:transform;
+  animation-play-state: running !important;
+}
+
+/* five larger rings, proportionally sized from --ringBase */
+.ring.r0{ width:var(--ringBase);              height:var(--ringBase);              animation:spin-cw 56s linear infinite;  opacity:.30 }
+.ring.r1{ width:calc(var(--ringBase)*0.88);   height:calc(var(--ringBase)*0.88);   animation:spin-ccw 38s linear infinite; opacity:.26 }
+.ring.r2{ width:calc(var(--ringBase)*0.76);   height:calc(var(--ringBase)*0.76);   animation:spin-cw 44s linear infinite;  opacity:.22 }
+.ring.r3{ width:calc(var(--ringBase)*0.64);   height:calc(var(--ringBase)*0.64);   animation:spin-ccw 52s linear infinite; opacity:.19 }
+.ring.r4{ width:calc(var(--ringBase)*0.52);   height:calc(var(--ringBase)*0.52);   animation:spin-cw 60s linear infinite;  opacity:.17 }
+
+.ring::before{
+  content:"";
+  position:absolute;
+  left:50%; top:0%;
+  transform:translate(-50%,-50%);
+  width:10px; height:10px;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 40% 40%, #ffffff, #ffffff 42%, rgba(255,255,255,.45) 62%, transparent 74%);
+  box-shadow:
+    0 0 10px #fff,
+    0 0 20px var(--ring),
+    0 0 40px rgba(121,208,159,.55);
+  filter:saturate(1.15);
+}
+
+/* motion (unchanged) */
+@keyframes spin-cw { from{ transform:translate(-50%,-50%) rotate(0)}   to{ transform:translate(-50%,-50%) rotate(360deg)} }
+@keyframes spin-ccw{ from{ transform:translate(-50%,-50%) rotate(360deg)} to{ transform:translate(-50%,-50%) rotate(0)} }
+
+
+/* ---- Glass card ---- */
+.auth-card{
+  position:relative;
+  z-index:1;
+  margin:0 auto;
+  width:100%;
+  background:var(--glass);
+  border:1px solid var(--glass-edge);
+  border-radius:var(--radius-xl);
+  padding:clamp(34px,5.5vw,52px);     /* a bit more space */
+  box-shadow:var(--shadow-main);
+  backdrop-filter: blur(16px) saturate(1.06);
+}
+
+/* ---- Header & logo (centered) ---- */
+.brand-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  text-align:center;
+  margin-bottom:12px;
+}
+
+.logo{
+  width:64px; height:64px;
+  border-radius:16px;
+  background:linear-gradient(180deg,#1f6a40,#2c7c52);
+  display:grid; place-items:center;
+  box-shadow:0 12px 24px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.logo svg{ display:block }
+
+.brand{
+  margin:0;
+  font-size:clamp(24px,3.4vw,30px);
+  letter-spacing:.3px;
+  color:var(--cream);
+}
+.brand-sub{
+  margin:0;
+  font-size:12px;
+  color:var(--mint);
+  opacity:.85;
+}
+
+/* ---- Role toggle ---- */
+.role-toggle{
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  margin:18px 0 20px;
+}
+.role-btn{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.18);
+  color:var(--mint);
+  padding:12px 14px;
+  border-radius:12px;
+  cursor:pointer;
+  transition:transform .12s ease, background .12s ease, border-color .12s ease;
+}
+.role-btn:hover{ transform:translateY(-1px) }
+.role-btn.active{
+  background:rgba(61,163,110,.20);
+  border-color:rgba(121,208,159,.65);
+  color:#fff;
+  font-weight:600;
+  box-shadow:0 0 0 3px rgba(121,208,159,.18) inset;
+}
+
+/* ---- Admin hint ---- */
+.hint{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  background:rgba(255,255,255,.06);
+  border:1px dashed rgba(255,255,255,.22);
+  color:var(--mint);
+  padding:10px 12px;
+  border-radius:12px;
+  margin-bottom:12px;
+  font-size:12px;
+}
+.linklike{
+  background:transparent; border:0; color:#9de0b9;
+  text-decoration:underline; cursor:pointer;
+}
+
+/* ---- Form ---- */
+.auth-form{ display:grid; gap:16px }
+
+.field span{
+  display:block; font-size:12px; color:var(--muted); margin-bottom:6px;
+}
+
+.field input{
+  width:100%;
+  padding:14px 14px;
+  border-radius:var(--radius-md);
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.06);   /* slightly more contrast */
+  color:var(--cream);
+  outline:none;
+  transition:border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease, background 120ms ease;
+}
+.field input::placeholder{ color:rgba(255,255,255,.58) }
+.field input:hover{ border-color:rgba(255,255,255,.34) }
+.field input:focus{
+  border-color:rgba(121,208,159,.9);
+  box-shadow:0 0 0 4px rgba(121,208,159,.20);
+  transform:translateY(-1px);
+  background:rgba(255,255,255,.09);
+}
+
+/* password row */
+.pwd-row{
+  display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center;
+}
+.ghost{
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.07);
+  color:#eaf7ef;
+  padding:12px 12px;
+  border-radius:10px;
+  cursor:pointer;
+  transition:transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.ghost:hover{ transform:translateY(-1px); border-color:rgba(255,255,255,.34); background:rgba(255,255,255,.12) }
+
+/* ---- Primary action (single color) ---- */
+.primary{
+  width:100%;
+  padding:15px 16px;
+  border:none;
+  border-radius:14px;
+  background:var(--cta);
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 18px 38px rgba(19, 87, 56, .45);
+  transition:transform .14s ease, box-shadow .14s ease, filter .14s ease, background .14s ease;
+}
+.primary:hover{ transform:translateY(-1px); filter:saturate(1.02) }
+.primary:active{ background:var(--cta-press) }
+.primary:disabled{ opacity:.6; cursor:not-allowed; box-shadow:none; transform:none }
+
+/* error */
+.error{
+  color:#ffecec;
+  background:rgba(214,100,100,.14);
+  border:1px solid rgba(214,100,100,.38);
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:14px;
+}
+
+/* footnote */
+.footnote{
+  text-align:center;
+  margin:12px 0 0;
+  color:var(--muted);
+  font-size:12px;
+}
+
+/* responsive tweaks */
+@media (max-width:560px){
+  .ring.r0{ width:620px; height:620px }
+  .ring.r1{ width:540px; height:540px }
+  .ring.r2{ width:460px; height:460px }
+  .ring.r3{ width:400px; height:400px }
+  .ring.r4{ width:340px; height:340px }
+}

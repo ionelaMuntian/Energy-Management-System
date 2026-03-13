@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowSyntheticDefaultImports": true,
+
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    "lib": ["ES2020"],
+    "types": ["node", "vite/client"]
+  }
+}

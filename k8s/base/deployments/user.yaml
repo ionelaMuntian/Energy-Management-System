@@ -1,0 +1,63 @@
+# k8s/base/deployments/user.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: energy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: europe-docker.pkg.dev/energy-monitor/energy-repo/user-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_IP
+              value: user-db
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: postgres
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: POSTGRES_PASSWORD
+            - name: DB_DBNAME
+              value: user_database
+            - name: PORT
+              value: "8080"
+            - name: EXTERNAL_DEVICE_SERVICE_BASE_URL
+              value: http://device-service:8080
+            - name: EXTERNAL_INTERNAL_TOKEN
+              value: super-secret
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: SPRING_RABBITMQ_HOST
+              value: rabbitmq
+            - name: SPRING_RABBITMQ_PORT
+              value: "5672"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: app
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: app
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 40
+            periodSeconds: 20

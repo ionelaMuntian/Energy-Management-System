@@ -1,0 +1,14 @@
+# k8s/base/services/device-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: device-service
+  namespace: energy
+spec:
+  selector:
+    app: device-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP

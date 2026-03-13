@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: energy-ingress
+  namespace: energy
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: REPLACE_DOMAIN
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: websocket
+                port:
+                  number: 8086
+          # /api trebuie să meargă către API gateway sau către microserviciul tău de routing
+          # - path: /api
+          #   pathType: Prefix
+          #   backend:
+          #     service:
+          #       name: api-gateway
+          #       port:
+          #         number: 80

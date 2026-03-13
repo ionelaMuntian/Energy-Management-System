@@ -1,0 +1,22 @@
+# IntelliJ
+.idea/
+*.iml
+
+# Java / Maven
+target/
+*.jar
+*.war
+*.class
+
+# Env / secrets
+.env
+**/.env
+secrets.yaml
+application-local.properties
+
+# Node
+node_modules/
+dist/
+
+deployments/.env
+k8s/base/secrets.yaml

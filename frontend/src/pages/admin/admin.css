@@ -1,0 +1,120 @@
+/*pages/admin/admin.css*/
+/* Admin — same greenhouse palette as auth */
+:root{
+  --bg-1:#0c1e16;
+  --bg-2:#122a20;
+  --vignette:rgba(0,0,0,.40);
+  --glass:rgba(255,255,255,.07);
+  --glass-edge:rgba(255,255,255,.18);
+  --ink:#f6fbf7;
+  --muted:#bcd2c6;
+  --cta:#3da36e;
+  --cta-press:#2c7c52;
+  --ring:#79d09f;
+  --shadow:0 28px 86px rgba(0,0,0,.38), 0 10px 28px rgba(0,0,0,.24);
+  --radius:18px;
+}
+
+.admin-shell{
+  min-height:100dvh;
+  display:grid;
+  grid-template-columns: 260px 1fr;
+  background:
+    radial-gradient(1400px 900px at 120% 120%, var(--vignette), transparent 64%),
+    linear-gradient(180deg,var(--bg-1),var(--bg-2));
+  color:var(--ink);
+  overflow:hidden;
+}
+
+/* left sidebar */
+.sidebar{
+  position:sticky; top:0; align-self:start;
+  height:100dvh;
+  padding:20px 16px;
+  border-right:1px solid rgba(255,255,255,.12);
+  background: linear-gradient(180deg, rgba(255,255,255,.04), transparent), rgba(0,0,0,.12);
+  backdrop-filter: blur(8px) saturate(1.02);
+}
+
+.brand-row{
+  display:flex; align-items:center; gap:10px;
+  padding:8px 10px; margin-bottom:16px;
+}
+.brand-mark{
+  width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+  background:linear-gradient(180deg,#1f6a40,#2c7c52);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 8px 18px rgba(0,0,0,.28);
+}
+.brand-title{ margin:0; font-size:16px; color:#e9f6ee }
+
+.nav{
+  display:grid; gap:8px; margin-top:8px;
+}
+.nav a{
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:10px; color:var(--muted); text-decoration:none;
+  border:1px solid transparent;
+}
+.nav a.active,
+.nav a:hover{
+  color:#fff;
+  background:rgba(255,255,255,.06);
+  border-color:rgba(255,255,255,.18);
+}
+
+/* top bar */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 22px; position:sticky; top:0; z-index:2;
+  background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.06));
+  border-bottom:1px solid rgba(255,255,255,.10);
+  backdrop-filter: blur(6px);
+}
+
+.content{
+  padding:22px;
+}
+
+/* content card */
+.card{
+  background:var(--glass); border:1px solid var(--glass-edge);
+  border-radius:var(--radius); padding:16px; box-shadow:var(--shadow);
+  backdrop-filter: blur(12px) saturate(1.02);
+}
+
+/* simple table */
+.table{ width:100%; border-collapse:collapse }
+.table th,.table td{ padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.10) }
+.table th{ text-align:left; color:#cfe8da; font-weight:600 }
+
+/* form */
+.grid{ display:grid; gap:10px }
+.row2{ grid-template-columns: 1fr 1fr }
+.input, .select{
+  padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.06); color:#fff; outline:none;
+}
+.btn{
+  padding:10px 12px; border-radius:10px; border:none; cursor:pointer; font-weight:600;
+  background:var(--cta); color:#fff;
+}
+.btn:hover{ filter:saturate(1.05) }
+.btn.ghost{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.18) }
+.btn.danger{ background:#b24a49 }
+
+.actions{ display:flex; gap:8px; flex-wrap:wrap }
+.toolbar{ display:flex; gap:8px; align-items:center; margin-bottom:12px }
+
+/* halo in admin too (subtle) */
+.halo-admin{
+  position: absolute; inset: -20vmin; pointer-events:none; z-index:0; opacity:.35;
+}
+.ringA, .ringB{
+  position:absolute; left:30%; top:10%;
+  width:50vmin; height:50vmin; border-radius:50%;
+  border:1px solid rgba(255,255,255,.12);
+  animation: rA 40s linear infinite;
+}
+.ringB{ left:auto; right:10%; top:auto; bottom:10%; width:42vmin; height:42vmin; animation: rB 52s linear infinite }
+@keyframes rA { from{ transform:rotate(0) } to{ transform:rotate(360deg) } }
+@keyframes rB { from{ transform:rotate(360deg) } to{ transform:rotate(0) } }

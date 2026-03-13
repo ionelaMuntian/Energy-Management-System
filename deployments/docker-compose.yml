@@ -1,0 +1,517 @@
+version: "3.9"
+
+############################################################
+# NETWORKS & VOLUMES
+############################################################
+networks:
+  backend_net:
+  traefik_net:
+
+volumes:
+  pgdata:
+  device_pgdata:
+  credential_pgdata:
+  monitoring_pgdata:
+  websocket_pgdata:
+  rabbitmq_data:
+
+############################################################
+# SERVICES
+############################################################
+services:
+
+  ############################################################
+  # RABBITMQ BROKER
+  ############################################################
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: app
+      RABBITMQ_DEFAULT_PASS: app
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - backend_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 90s
+
+  ############################################################
+  # POSTGRES — AUTH SERVICE
+  ############################################################
+  credential-db:
+    image: postgres:16
+    container_name: credential-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: credential_database
+    volumes:
+      - credential_pgdata:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    ports:
+      - "5436:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d credential_database"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  ############################################################
+  # AUTHORIZATION SERVICE
+  ############################################################
+  authorization-service:
+    build: ../authorization_microservice
+    container_name: authorization-service
+    environment:
+      DB_IP: credential-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_DBNAME: credential_database
+      PORT: 8082
+      SPRING_PROFILES_ACTIVE: prod
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: Admin!234
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+    depends_on:
+      credential-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend_net
+      - traefik_net
+    restart: unless-stopped
+    # CHANGED: removed host port publish (was 8084:8082). Traefik routes /api/auth via port 80.
+    expose:
+      - "8082"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.auth.rule: "PathPrefix(`/api/auth`)"
+      traefik.http.routers.auth.entrypoints: "web"
+      traefik.http.services.auth.loadbalancer.server.port: 8082
+
+  ############################################################
+  # POSTGRES — USER SERVICE
+  ############################################################
+  postgres:
+    image: postgres:16
+    container_name: postgres-user-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: user_database
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    ports:
+      - "5434:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d user_database"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  ############################################################
+  # USER SERVICE
+  ############################################################
+  user-service:
+    build: ../user_management_microservice
+    container_name: user-service
+    environment:
+      DB_IP: postgres-user-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_DBNAME: user_database
+      PORT: 8080
+      EXTERNAL_DEVICE_SERVICE_BASE_URL: http://device-service:8080
+      EXTERNAL_INTERNAL_TOKEN: super-secret
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend_net
+      - traefik_net
+    restart: unless-stopped
+    # CHANGED: removed host port publish (was 8082:8080). Traefik routes /api/users via port 80.
+    expose:
+      - "8080"
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.user.rule: "PathPrefix(`/api/users`)"
+      traefik.http.routers.user.entrypoints: "web"
+      traefik.http.routers.user.middlewares: "auth-forward@docker,strip-www@docker"
+      traefik.http.services.user.loadbalancer.server.port: 8080
+
+  ############################################################
+  # POSTGRES — DEVICE SERVICE
+  ############################################################
+  device-db:
+    image: postgres:16
+    container_name: device-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: device_database
+    volumes:
+      - device_pgdata:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    ports:
+      - "5435:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d device_database"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  ############################################################
+  # DEVICE SERVICE
+  ############################################################
+  device-service:
+    build: ../device_management_microservice
+    container_name: device-service
+    environment:
+      DB_IP: device-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_DBNAME: device_database
+      PORT: 8080
+      EXTERNAL_USER_SERVICE_BASE_URL: http://user-service:8080
+      EXTERNAL_INTERNAL_TOKEN: super-secret
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+    depends_on:
+      device-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend_net
+      - traefik_net
+    restart: unless-stopped
+    # CHANGED: removed host port publish (was 8081:8080). Traefik routes /api/devices via port 80.
+    expose:
+      - "8080"
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.device.rule: "PathPrefix(`/api/devices`)"
+      traefik.http.routers.device.entrypoints: "web"
+      traefik.http.routers.device.middlewares: "auth-forward@docker,strip-www@docker"
+      traefik.http.services.device.loadbalancer.server.port: 8080
+
+  ############################################################
+  # POSTGRES — MONITORING SERVICE
+  ############################################################
+  monitoring-db:
+    image: postgres:16
+    container_name: monitoring-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: monitoring_database
+    volumes:
+      - monitoring_pgdata:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    ports:
+      - "5437:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d monitoring_database"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  ############################################################
+  # MONITORING SERVICES (1 & 2)
+  ############################################################
+  monitoring-service-1:
+    build: ../monitoring_microservice
+    container_name: monitoring-service-1
+    environment:
+      DB_IP: monitoring-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_DBNAME: monitoring_database
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      MONITOR_BUCKET_SECONDS: 10
+      MONITOR_INGEST_QUEUE: ingest.replica.1
+    depends_on:
+      monitoring-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend_net
+      - traefik_net
+    restart: unless-stopped
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.monitoring.rule: "PathPrefix(`/api/monitoring`)"
+      traefik.http.routers.monitoring.entrypoints: "web"
+      traefik.http.services.monitoring.loadbalancer.server.port: 8080
+
+  monitoring-service-2:
+    build: ../monitoring_microservice
+    container_name: monitoring-service-2
+    environment:
+      DB_IP: monitoring-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_DBNAME: monitoring_database
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      MONITOR_BUCKET_SECONDS: 10
+      MONITOR_INGEST_QUEUE: ingest.replica.2
+    depends_on:
+      monitoring-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend_net
+      - traefik_net
+    restart: unless-stopped
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.monitoring2.rule: "PathPrefix(`/api/monitoring`)"
+      traefik.http.routers.monitoring2.entrypoints: "web"
+      traefik.http.services.monitoring2.loadbalancer.server.port: 8080
+
+  ############################################################
+  # LOAD BALANCER SERVICE
+  ############################################################
+  load-balancer-service:
+    build: ../load_balancer_microservice
+    container_name: load-balancer-service
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+      LB_REPLICAS: 2
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      monitoring-service-1:
+        condition: service_healthy
+      monitoring-service-2:
+        condition: service_healthy
+    networks:
+      - backend_net
+    restart: unless-stopped
+
+  ############################################################
+  # POSTGRES — WEBSOCKET SERVICE
+  ############################################################
+  websocket-db:
+    image: postgres:16
+    container_name: websocket-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: websocket_database
+    volumes:
+      - websocket_pgdata:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    ports:
+      - "5440:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d websocket_database"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ############################################################
+  # WEBSOCKET SERVICE
+  ############################################################
+  websocket-service:
+    build: ../websocket_microservice
+    container_name: websocket-service
+    # CHANGED: removed host port publish (was 8086:8086). Traefik routes /ws via port 80.
+    expose:
+      - "8086"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+      DB_HOST: websocket-db
+      DB_PORT: 5432
+      DB_NAME: websocket_database
+      DB_USER: postgres
+      DB_PASSWORD: root
+      SPRING_PROFILES_ACTIVE: prod
+    depends_on:
+      websocket-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      load-balancer-service:
+        condition: service_started
+    networks:
+      - backend_net
+      - traefik_net
+    restart: unless-stopped
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.websocket.rule: "PathPrefix(`/ws`)"
+      traefik.http.routers.websocket.entrypoints: "web"
+      traefik.http.services.websocket.loadbalancer.server.port: 8086
+
+  ############################################################
+  # CUSTOMER SUPPORT SERVICE (AI ENABLED)
+  ############################################################
+  customer-support-service:
+    build: ../customer_support_microservice
+    container_name: customer-support-service
+
+    # IMPORTANT: FIX DNS RESOLUTION FOR OPENAI
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+      AI_ENABLED: ${AI_ENABLED}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_PROJECT_ID: ${OPENAI_PROJECT_ID}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend_net
+    restart: unless-stopped
+
+  ############################################################
+  # DATA SIMULATOR
+  ############################################################
+  data-simulator:
+    build: ../data_simulator_microservice
+    container_name: data-simulator
+    ports:
+      - "8090:8090"
+    environment:
+      PORT: 8090
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: app
+      SPRING_RABBITMQ_PASSWORD: app
+      SIMULATOR_DEVICE_ID: def4d7af-57f7-447f-a7f2-eb7700463f7b
+      SIMULATOR_PERIOD_SECONDS: 10
+      SIMULATOR_BASE_KW: 1.2
+      SIMULATOR_JITTER_KW: 0.15
+      SIMULATOR_EXCHANGE: em.events
+      SIMULATOR_ROUTING_KEY: device.telemetry.reading
+      SIMULATOR_FAST_MODE: "true"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      monitoring-service-1:
+        condition: service_healthy
+      monitoring-service-2:
+        condition: service_healthy
+      load-balancer-service:
+        condition: service_started
+    networks:
+      - backend_net
+    restart: unless-stopped
+
+  ############################################################
+  # TRAEFIK REVERSE PROXY
+  ############################################################
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+      - --accesslog=true
+      - --log.level=DEBUG
+    ports:
+      - "80:80"
+      # keep this on a safe port for Windows
+      - "8181:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - traefik_net
+      - backend_net
+    restart: unless-stopped
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.auth-forward.forwardauth.address: "http://authorization-service:8082/api/auth/validate"
+      traefik.http.middlewares.auth-forward.forwardauth.trustForwardHeader: "true"
+      traefik.http.middlewares.auth-forward.forwardauth.authRequestHeaders: "Authorization"
+      traefik.http.middlewares.auth-forward.forwardauth.authResponseHeaders: "X-User-Id,X-Username,X-Role"
+      traefik.http.middlewares.strip-www.headers.customResponseHeaders.WWW-Authenticate: ""
